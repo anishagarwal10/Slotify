@@ -1,0 +1,21 @@
+# Core Framework
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+
+# Database
+# SQLite is built into Python — no extra package needed for development.
+# For production PostgreSQL, install psycopg2:
+psycopg2-binary==2.9.9
+
+# WhatsApp / SMS via Twilio
+twilio==9.0.5
+
+# Environment variable management
+python-dotenv==1.0.1
+
+# Production WSGI server (used on Render/Railway instead of Flask dev server)
+gunicorn==22.0.0
+
+# Optional but recommended for production:
+# Werkzeug is included with Flask — used for password hashing
+# Add Flask-Login later for full business auth

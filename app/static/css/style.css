@@ -1,0 +1,135 @@
+/* =============================================
+   Slotify — Custom Styles
+   Bootstrap 5 is the base; this file adds only
+   what Bootstrap doesn't cover out of the box.
+   ============================================= */
+
+/* --- Typography & Body --- */
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: #f8f9fa;
+    color: #212529;
+}
+
+/* --- Navbar --- */
+.navbar-brand {
+    font-size: 1.3rem;
+    letter-spacing: -0.01em;
+}
+
+/* --- Cards --- */
+.card {
+    border-radius: 12px;
+}
+
+.card-header {
+    border-radius: 12px 12px 0 0 !important;
+}
+
+/* --- Booking Page: Slot Buttons --- */
+.slot-btn {
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.4rem 0.2rem;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+}
+
+.slot-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(13, 110, 253, 0.25);
+}
+
+/* --- Tracking Page: Detail Blocks --- */
+.detail-block {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+}
+
+/* --- Dashboard Stats Cards --- */
+.card .fs-2 {
+    line-height: 1;
+}
+
+/* --- Table rows hover --- */
+.table-hover tbody tr:hover {
+    background-color: rgba(13, 110, 253, 0.04);
+}
+
+/* --- Status badge sizing --- */
+.badge {
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 0.35em 0.65em;
+    border-radius: 6px;
+}
+
+/* --- Form controls — consistent sizing --- */
+.form-control:focus,
+.form-select:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.12);
+}
+
+/* --- Spinner alignment inside buttons --- */
+.btn .spinner-border {
+    vertical-align: text-bottom;
+}
+
+/* --- Booking success icon pulse --- */
+@keyframes successPop {
+    0%   { transform: scale(0.7); opacity: 0; }
+    70%  { transform: scale(1.1); }
+    100% { transform: scale(1);   opacity: 1; }
+}
+
+#success-state .bi-check-circle-fill {
+    animation: successPop 0.4s ease forwards;
+}
+
+/* --- Tracking timeline --- */
+#status-timeline {
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+/* --- Mobile responsiveness tweaks --- */
+@media (max-width: 576px) {
+    .slot-btn {
+        font-size: 0.78rem;
+        padding: 0.35rem 0.1rem;
+    }
+
+    .table td, .table th {
+        font-size: 0.82rem;
+    }
+
+    .card-body.p-4 {
+        padding: 1.25rem !important;
+    }
+}
+
+/* --- Dashboard sidebar form labels --- */
+.form-label.small {
+    font-weight: 500;
+    color: #6c757d;
+}
+
+/* --- Code / tracking ID display --- */
+code.text-primary {
+    font-size: 0.8rem;
+    background: rgba(13, 110, 253, 0.08);
+    padding: 0.15em 0.4em;
+    border-radius: 4px;
+}
+
+/* --- Smooth page transitions --- */
+main {
+    animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+}

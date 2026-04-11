@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Register Your Business — Slotify{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+
+      <div class="text-center mb-4">
+        <div class="bg-success text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:64px;height:64px;font-size:28px;">
+          <i class="bi bi-shop"></i>
+        </div>
+        <h2 class="fw-bold">Register Your Business</h2>
+        <p class="text-muted">Set up your Slotify account in 2 minutes</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <form method="POST" action="/register">
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Business Name <span class="text-danger">*</span></label>
+              <input type="text" name="name" class="form-control"
+                     placeholder="e.g. Style Hub Salon"
+                     value="{{ name or '' }}" required>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control"
+                       placeholder="admin@yourbusiness.com"
+                       value="{{ email or '' }}" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">WhatsApp Phone <span class="text-danger">*</span></label>
+                <input type="tel" name="phone" class="form-control"
+                       placeholder="+91 98765 43210"
+                       value="{{ phone or '' }}" required>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Address <span class="text-muted fw-normal">(optional)</span></label>
+              <input type="text" name="address" class="form-control"
+                     placeholder="e.g. 12 MG Road, Agra"
+                     value="{{ address or '' }}">
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Description <span class="text-muted fw-normal">(optional)</span></label>
+              <textarea name="description" class="form-control" rows="2"
+                        placeholder="Tell customers what your business offers...">{{ description or '' }}</textarea>
+            </div>
+
+            <hr class="my-3">
+
+            <div class="row g-3 mb-4">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Password <span class="text-danger">*</span></label>
+                <input type="password" name="password" class="form-control"
+                       placeholder="At least 6 characters" required>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Confirm Password <span class="text-danger">*</span></label>
+                <input type="password" name="confirm_password" class="form-control"
+                       placeholder="Repeat password" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-success btn-lg w-100">
+              <i class="bi bi-check-circle me-2"></i>Create My Account
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="text-center mt-3 text-muted small">
+        Already have an account?
+        <a href="/login" class="text-decoration-none">Log in here</a>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Book Appointment — {{ business.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+
+            <!-- Business Header -->
+            <div class="text-center mb-4">
+                <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                     style="width:64px;height:64px;font-size:28px;">
+                    <i class="bi bi-shop"></i>
+                </div>
+                <h2 class="fw-bold">{{ business.name }}</h2>
+                {% if business.address %}
+                    <p class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ business.address }}</p>
+                {% endif %}
+                <p class="text-success fw-semibold">
+                    <i class="bi bi-whatsapp me-1"></i>Confirmation sent via WhatsApp
+                </p>
+            </div>
+
+            <!-- Booking Form Card -->
+            <div class="card shadow-sm border-0">
+                <div class="card-body p-4">
+                    <h5 class="card-title mb-4">
+                        <i class="bi bi-calendar-plus me-2 text-primary"></i>Book an Appointment
+                    </h5>
+
+                    <!-- Alert container (shown after API response) -->
+                    <div id="alert-box" class="d-none"></div>
+
+                    <!-- Success State (hidden initially) -->
+                    <div id="success-state" class="d-none text-center py-3">
+                        <div class="text-success mb-3" style="font-size:48px;">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                        <h5 class="fw-bold">Booking Confirmed!</h5>
+                        <p class="text-muted">Your tracking ID:</p>
+                        <div class="bg-light rounded p-3 mb-3">
+                            <h4 class="fw-bold text-primary mb-0" id="tracking-id-display">—</h4>
+                        </div>
+                        <p class="small text-muted">
+                            <i class="bi bi-whatsapp text-success me-1"></i>
+                            A confirmation has been sent to your WhatsApp.
+                        </p>
+                        <a href="/track" class="btn btn-outline-primary">
+                            Track Appointment
+                        </a>
+                        <button class="btn btn-primary ms-2" onclick="resetForm()">
+                            Book Another
+                        </button>
+                    </div>
+
+                    <!-- Booking Form -->
+                    <form id="booking-form">
+
+                        <!-- Step 1: Select Service -->
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Service</label>
+                            <select class="form-select" id="service-select" required>
+                                <option value="">— Select a service —</option>
+                                {% for service in services %}
+                                <option value="{{ service.id }}"
+                                        data-duration="{{ service.duration_minutes }}"
+                                        data-price="{{ service.price }}">
+                                    {{ service.name }}
+                                    ({{ service.duration_minutes }} min
+                                    {% if service.price > 0 %}· ₹{{ service.price|int }}{% endif %})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Step 2: Pick Date -->
+                        <div class="mb-3" id="date-section" style="display:none!important;">
+                            <label class="form-label fw-semibold">Date</label>
+                            <input type="date" class="form-control" id="date-picker"
+                                   min="{{ today }}" required>
+                        </div>
+
+                        <!-- Step 3: Pick Slot -->
+                        <div class="mb-3" id="slots-section" style="display:none!important;">
+                            <label class="form-label fw-semibold">Available Time Slots</label>
+                            <div id="slots-container" class="row g-2">
+                                <!-- Populated by JavaScript -->
+                            </div>
+                            <input type="hidden" id="selected-slot-id">
+                        </div>
+
+                        <!-- Customer Details -->
+                        <div id="customer-section" style="display:none!important;">
+                            <hr class="my-3">
+                            <h6 class="fw-semibold mb-3">Your Details</h6>
+
+                            <div class="mb-3">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="customer-name"
+                                       placeholder="e.g. Rahul Sharma" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">
+                                    WhatsApp Number
+                                    <span class="text-muted small">(with country code)</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="bi bi-whatsapp text-success"></i>
+                                    </span>
+                                    <input type="tel" class="form-control" id="customer-phone"
+                                           placeholder="+91 98765 43210" required>
+                                </div>
+                                <div class="form-text">Booking confirmation will be sent here.</div>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label">Notes <span class="text-muted">(optional)</span></label>
+                                <textarea class="form-control" id="customer-notes" rows="2"
+                                          placeholder="Any special requests or info for the business..."></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-lg w-100" id="submit-btn">
+                                <i class="bi bi-calendar-check me-2"></i>Confirm Booking
+                            </button>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="card bg-light border-0 mt-3">
+                <div class="card-body small text-muted">
+                    <i class="bi bi-info-circle me-1"></i>
+                    No account needed. Your appointment details and tracking ID will be
+                    sent to your WhatsApp number after booking.
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const BUSINESS_ID = {{ business.id }};
+
+    // Show date picker when a service is selected
+    document.getElementById("service-select").addEventListener("change", function() {
+        const serviceId = this.value;
+        if (!serviceId) {
+            hideSection("date-section");
+            hideSection("slots-section");
+            hideSection("customer-section");
+            return;
+        }
+        showSection("date-section");
+        hideSection("slots-section");
+        hideSection("customer-section");
+        document.getElementById("date-picker").value = "";
+        document.getElementById("slots-container").innerHTML = "";
+        document.getElementById("selected-slot-id").value = "";
+    });
+
+    // Load slots when date is picked
+    document.getElementById("date-picker").addEventListener("change", function() {
+        const serviceId = document.getElementById("service-select").value;
+        const date = this.value;
+        if (!date || !serviceId) return;
+        loadSlots(serviceId, date);
+    });
+
+    async function loadSlots(serviceId, date) {
+        document.getElementById("slots-container").innerHTML =
+            '<div class="col-12 text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading slots...</div>';
+        showSection("slots-section");
+        hideSection("customer-section");
+
+        try {
+            const res = await fetch(`/api/slots/${serviceId}?date=${date}`);
+            const data = await res.json();
+
+            const container = document.getElementById("slots-container");
+
+            if (!data.success || data.slots.length === 0) {
+                container.innerHTML = '<div class="col-12"><div class="alert alert-warning py-2">No available slots for this date. Try another date.</div></div>';
+                return;
+            }
+
+            container.innerHTML = data.slots.map(slot => `
+                <div class="col-4 col-sm-3">
+                    <button type="button"
+                            class="btn btn-outline-primary w-100 slot-btn"
+                            data-slot-id="${slot.id}"
+                            onclick="selectSlot(this, ${slot.id})">
+                        ${slot.start_time}
+                    </button>
+                </div>
+            `).join("");
+
+        } catch (e) {
+            document.getElementById("slots-container").innerHTML =
+                '<div class="col-12"><div class="alert alert-danger py-2">Failed to load slots. Please try again.</div></div>';
+        }
+    }
+
+    function selectSlot(btn, slotId) {
+        // Deselect all, then highlight selected
+        document.querySelectorAll(".slot-btn").forEach(b => {
+            b.classList.remove("btn-primary");
+            b.classList.add("btn-outline-primary");
+        });
+        btn.classList.remove("btn-outline-primary");
+        btn.classList.add("btn-primary");
+        document.getElementById("selected-slot-id").value = slotId;
+        showSection("customer-section");
+    }
+
+    // Submit booking
+    document.getElementById("booking-form").addEventListener("submit", async function(e) {
+        e.preventDefault();
+
+        const slotId = document.getElementById("selected-slot-id").value;
+        if (!slotId) {
+            showAlert("Please select a time slot.", "warning");
+            return;
+        }
+
+        const submitBtn = document.getElementById("submit-btn");
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Booking...';
+
+        const payload = {
+            slot_id: parseInt(slotId),
+            customer_name: document.getElementById("customer-name").value,
+            customer_phone: document.getElementById("customer-phone").value,
+            notes: document.getElementById("customer-notes").value,
+        };
+
+        try {
+            const res = await fetch("/api/book-appointment", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify(payload),
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+                // Show success state
+                document.getElementById("booking-form").classList.add("d-none");
+                document.getElementById("tracking-id-display").textContent = data.tracking_id;
+                document.getElementById("success-state").classList.remove("d-none");
+            } else {
+                showAlert(data.error || "Booking failed. Please try again.", "danger");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="bi bi-calendar-check me-2"></i>Confirm Booking';
+            }
+
+        } catch (err) {
+            showAlert("Network error. Please check your connection and try again.", "danger");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-calendar-check me-2"></i>Confirm Booking';
+        }
+    });
+
+    function showAlert(message, type) {
+        const box = document.getElementById("alert-box");
+        box.className = `alert alert-${type}`;
+        box.textContent = message;
+        box.classList.remove("d-none");
+        setTimeout(() => box.classList.add("d-none"), 5000);
+    }
+
+    function showSection(id) {
+        document.getElementById(id).style.removeProperty("display");
+    }
+
+    function hideSection(id) {
+        document.getElementById(id).style.setProperty("display", "none", "important");
+    }
+
+    function resetForm() {
+        document.getElementById("booking-form").reset();
+        document.getElementById("booking-form").classList.remove("d-none");
+        document.getElementById("success-state").classList.add("d-none");
+        hideSection("date-section");
+        hideSection("slots-section");
+        hideSection("customer-section");
+    }
+</script>
+{% endblock %}

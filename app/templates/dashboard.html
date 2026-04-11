@@ -1,0 +1,479 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ business.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">
+                <i class="bi bi-speedometer2 text-primary me-2"></i>{{ business.name }}
+            </h3>
+            <small class="text-muted">Business Dashboard</small>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <div class="input-group input-group-sm" style="width: auto;">
+                <span class="input-group-text bg-light">
+                    <i class="bi bi-link-45deg text-primary"></i>
+                </span>
+                <input type="text" class="form-control form-control-sm bg-light"
+                       id="booking-link"
+                       value="{{ request.host_url }}book/{{ business.slug }}"
+                       readonly style="width: 260px; font-size: 0.75rem;">
+                <button class="btn btn-outline-secondary btn-sm" onclick="copyLink()" title="Copy booking link">
+                    <i class="bi bi-clipboard" id="copy-icon"></i>
+                </button>
+            </div>
+            <a href="/book/{{ business.slug }}" class="btn btn-success btn-sm" target="_blank">
+                <i class="bi bi-box-arrow-up-right me-1"></i>View Page
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        {% set total = appointments|length %}
+        {% set confirmed = appointments|selectattr('status', 'equalto', 'confirmed')|list|length %}
+        {% set pending = appointments|selectattr('status', 'equalto', 'pending')|list|length %}
+        {% set completed = appointments|selectattr('status', 'equalto', 'completed')|list|length %}
+
+        <div class="col-6 col-md-3">
+            <div class="card border-0 bg-primary bg-opacity-10 h-100">
+                <div class="card-body text-center py-3">
+                    <div class="fs-2 fw-bold text-primary">{{ total }}</div>
+                    <div class="small text-muted">Total Bookings</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 bg-warning bg-opacity-10 h-100">
+                <div class="card-body text-center py-3">
+                    <div class="fs-2 fw-bold text-warning">{{ pending }}</div>
+                    <div class="small text-muted">Pending</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 bg-success bg-opacity-10 h-100">
+                <div class="card-body text-center py-3">
+                    <div class="fs-2 fw-bold text-success">{{ confirmed }}</div>
+                    <div class="small text-muted">Confirmed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 bg-info bg-opacity-10 h-100">
+                <div class="card-body text-center py-3">
+                    <div class="fs-2 fw-bold text-info">{{ completed }}</div>
+                    <div class="small text-muted">Completed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+
+        <!-- LEFT: Appointments Table -->
+        <div class="col-lg-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-calendar-week text-primary me-2"></i>Appointments
+                    </h6>
+                    <!-- Filter tabs -->
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button class="btn btn-outline-secondary active" onclick="filterTable('all', this)">All</button>
+                        <button class="btn btn-outline-secondary" onclick="filterTable('pending', this)">Pending</button>
+                        <button class="btn btn-outline-secondary" onclick="filterTable('confirmed', this)">Confirmed</button>
+                        <button class="btn btn-outline-secondary" onclick="filterTable('completed', this)">Completed</button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    {% if appointments %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="appointments-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4">Customer</th>
+                                    <th>Service</th>
+                                    <th>Date & Time</th>
+                                    <th>Tracking ID</th>
+                                    <th>Status</th>
+                                    <th class="text-end pe-4">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for appt in appointments %}
+                                <tr data-status="{{ appt.status }}" data-id="{{ appt.id }}">
+                                    <td class="ps-4">
+                                        <div class="fw-semibold">{{ appt.customer_name }}</div>
+                                        <div class="small text-muted">{{ appt.customer_phone }}</div>
+                                    </td>
+                                    <td>
+                                        <div>{{ appt.slot.service.name }}</div>
+                                        <div class="small text-muted">{{ appt.slot.service.duration_minutes }} min</div>
+                                    </td>
+                                    <td>
+                                        <div>{{ appt.slot.date.strftime('%d %b %Y') }}</div>
+                                        <div class="small text-muted">{{ appt.slot.start_time }} – {{ appt.slot.end_time }}</div>
+                                    </td>
+                                    <td>
+                                        <code class="small text-primary">{{ appt.tracking_id }}</code>
+                                    </td>
+                                    <td>
+                                        {% if appt.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif appt.status == 'confirmed' %}
+                                            <span class="badge bg-primary">Confirmed</span>
+                                        {% elif appt.status == 'completed' %}
+                                            <span class="badge bg-success">Completed</span>
+                                        {% elif appt.status == 'cancelled' %}
+                                            <span class="badge bg-danger">Cancelled</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end pe-4">
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    data-bs-toggle="dropdown">
+                                                Update
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end">
+                                                <li><a class="dropdown-item" href="#"
+                                                       onclick="updateStatus({{ appt.id }}, 'confirmed')">
+                                                    <i class="bi bi-check-circle text-primary me-2"></i>Confirm
+                                                </a></li>
+                                                <li><a class="dropdown-item" href="#"
+                                                       onclick="updateStatus({{ appt.id }}, 'completed')">
+                                                    <i class="bi bi-trophy text-success me-2"></i>Mark Completed
+                                                </a></li>
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item text-danger" href="#"
+                                                       onclick="updateStatus({{ appt.id }}, 'cancelled')">
+                                                    <i class="bi bi-x-circle me-2"></i>Cancel
+                                                </a></li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-calendar-x" style="font-size:40px;opacity:0.4"></i>
+                        <p class="mt-2">No appointments yet.</p>
+                        <small>Share your booking link to get started.</small>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Management Panel -->
+        <div class="col-lg-4">
+
+            <!-- Add Service Form -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-plus-circle text-success me-2"></i>Add Service
+                    </h6>
+                </div>
+                <div class="card-body p-3">
+                    <div id="service-alert" class="d-none mb-2"></div>
+                    <div class="mb-2">
+                        <input type="text" class="form-control form-control-sm" id="svc-name"
+                               placeholder="Service name (e.g. Haircut)">
+                    </div>
+                    <div class="mb-2">
+                        <textarea class="form-control form-control-sm" id="svc-desc"
+                                  rows="2" placeholder="Description (optional)"></textarea>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="svc-duration"
+                                   placeholder="Duration (min)" min="5" max="480">
+                        </div>
+                        <div class="col-6">
+                            <input type="number" class="form-control form-control-sm" id="svc-price"
+                                   placeholder="Price (₹)" min="0" step="0.01">
+                        </div>
+                    </div>
+                    <button class="btn btn-success btn-sm w-100" onclick="addService()">
+                        <i class="bi bi-plus me-1"></i>Add Service
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Slot Form -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Add Time Slot
+                    </h6>
+                </div>
+                <div class="card-body p-3">
+                    <div id="slot-alert" class="d-none mb-2"></div>
+                    <div class="mb-2">
+                        <select class="form-select form-select-sm" id="slot-service">
+                            <option value="">— Select service —</option>
+                            {% for svc in services %}
+                            <option value="{{ svc.id }}">{{ svc.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <input type="date" class="form-control form-control-sm" id="slot-date">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">Start</label>
+                            <input type="time" class="form-control form-control-sm" id="slot-start">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-muted mb-1">End</label>
+                            <input type="time" class="form-control form-control-sm" id="slot-end">
+                        </div>
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100" onclick="addSlot()">
+                        <i class="bi bi-plus me-1"></i>Add Slot
+                    </button>
+                </div>
+            </div>
+
+            <!-- Services List -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white py-3">
+                    <h6 class="mb-0 fw-bold">
+                        <i class="bi bi-list-ul text-secondary me-2"></i>Active Services
+                    </h6>
+                </div>
+                <ul class="list-group list-group-flush" id="services-list">
+                    {% for svc in services %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <div>
+                            <div class="fw-semibold small">{{ svc.name }}</div>
+                            <div class="text-muted" style="font-size:11px">
+                                {{ svc.duration_minutes }} min · ₹{{ svc.price|int }}
+                            </div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-danger py-0 px-2"
+                                onclick="deactivateService({{ svc.id }}, this)"
+                                title="Deactivate service">
+                            <i class="bi bi-trash" style="font-size:12px"></i>
+                        </button>
+                    </li>
+                    {% else %}
+                    <li class="list-group-item text-muted small text-center py-3">
+                        No services added yet.
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+        </div><!-- /col -->
+    </div><!-- /row -->
+</div>
+
+<!-- Toast notification -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="action-toast" class="toast align-items-center border-0" role="alert">
+        <div class="d-flex">
+            <div class="toast-body fw-semibold" id="toast-message">Done!</div>
+            <button type="button" class="btn-close me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function copyLink() {
+        const input = document.getElementById("booking-link");
+        navigator.clipboard.writeText(input.value).then(() => {
+            const icon = document.getElementById("copy-icon");
+            icon.className = "bi bi-check text-success";
+            setTimeout(() => icon.className = "bi bi-clipboard", 2000);
+        });
+    }
+
+    // --- Filter appointments table by status ---
+    function filterTable(status, btn) {
+        document.querySelectorAll("#appointments-table tbody tr").forEach(row => {
+            row.style.display = (status === "all" || row.dataset.status === status) ? "" : "none";
+        });
+        document.querySelectorAll(".btn-group .btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+    }
+
+    // --- Update appointment status ---
+    async function updateStatus(appointmentId, newStatus) {
+        try {
+            const res = await fetch(`/api/appointments/${appointmentId}/status`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({ status: newStatus }),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                // Update badge in table without reloading page
+                const row = document.querySelector(`tr[data-id="${appointmentId}"]`);
+                if (row) {
+                    row.dataset.status = newStatus;
+                    const badge = row.querySelector(".badge");
+                    const configs = {
+                        pending:   ["bg-warning text-dark", "Pending"],
+                        confirmed: ["bg-primary", "Confirmed"],
+                        completed: ["bg-success", "Completed"],
+                        cancelled: ["bg-danger", "Cancelled"],
+                    };
+                    const [cls, label] = configs[newStatus];
+                    badge.className = `badge ${cls}`;
+                    badge.textContent = label;
+                }
+                showToast(`Status updated to ${newStatus}`, "success");
+            } else {
+                showToast(data.error || "Update failed.", "danger");
+            }
+        } catch (e) {
+            showToast("Network error.", "danger");
+        }
+    }
+
+    // --- Add Service ---
+    async function addService() {
+        const name = document.getElementById("svc-name").value.trim();
+        const desc = document.getElementById("svc-desc").value.trim();
+        const duration = document.getElementById("svc-duration").value;
+        const price = document.getElementById("svc-price").value;
+
+        if (!name || !duration) {
+            showFormAlert("service-alert", "Name and duration are required.", "warning");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/add-service", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    name, description: desc,
+                    duration_minutes: parseInt(duration),
+                    price: parseFloat(price || 0),
+                }),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                // Add to services list in sidebar without page reload
+                const list = document.getElementById("services-list");
+                const svc = data.service;
+                const li = document.createElement("li");
+                li.className = "list-group-item d-flex justify-content-between align-items-center py-2";
+                li.innerHTML = `
+                    <div>
+                        <div class="fw-semibold small">${svc.name}</div>
+                        <div class="text-muted" style="font-size:11px">${svc.duration_minutes} min · ₹${Math.round(svc.price)}</div>
+                    </div>
+                    <button class="btn btn-sm btn-outline-danger py-0 px-2"
+                            onclick="deactivateService(${svc.id}, this)">
+                        <i class="bi bi-trash" style="font-size:12px"></i>
+                    </button>`;
+                list.appendChild(li);
+
+                // Add to slot dropdown
+                const slotSelect = document.getElementById("slot-service");
+                const opt = document.createElement("option");
+                opt.value = svc.id;
+                opt.textContent = svc.name;
+                slotSelect.appendChild(opt);
+
+                // Clear form
+                ["svc-name", "svc-desc", "svc-duration", "svc-price"].forEach(id =>
+                    document.getElementById(id).value = "");
+                showToast(`Service "${svc.name}" added!`, "success");
+            } else {
+                showFormAlert("service-alert", data.error, "danger");
+            }
+        } catch (e) {
+            showFormAlert("service-alert", "Request failed.", "danger");
+        }
+    }
+
+    // --- Add Slot ---
+    async function addSlot() {
+        const serviceId = document.getElementById("slot-service").value;
+        const date = document.getElementById("slot-date").value;
+        const startTime = document.getElementById("slot-start").value;
+        const endTime = document.getElementById("slot-end").value;
+
+        if (!serviceId || !date || !startTime || !endTime) {
+            showFormAlert("slot-alert", "All slot fields are required.", "warning");
+            return;
+        }
+
+        try {
+            const res = await fetch("/api/add-slot", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                credentials: "include",
+                body: JSON.stringify({
+                    service_id: parseInt(serviceId),
+                    date, start_time: startTime, end_time: endTime,
+                }),
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                ["slot-date", "slot-start", "slot-end"].forEach(id =>
+                    document.getElementById(id).value = "");
+                showToast(`Slot added for ${date} at ${startTime}!`, "success");
+            } else {
+                showFormAlert("slot-alert", data.error, "danger");
+            }
+        } catch (e) {
+            showFormAlert("slot-alert", "Request failed.", "danger");
+        }
+    }
+
+    // --- Deactivate Service ---
+    async function deactivateService(serviceId, btn) {
+        if (!confirm("Deactivate this service? Existing bookings won't be affected.")) return;
+        try {
+            const res = await fetch(`/api/services/${serviceId}`, { 
+                method: "DELETE",
+                credentials: "include",
+            });
+            const data = await res.json();
+            if (data.success) {
+                btn.closest("li").remove();
+                showToast("Service deactivated.", "success");
+            }
+        } catch (e) {
+            showToast("Failed to deactivate.", "danger");
+        }
+    }
+
+    // --- UI Helpers ---
+    function showToast(message, type) {
+        const toast = document.getElementById("action-toast");
+        const msg = document.getElementById("toast-message");
+        toast.className = `toast align-items-center border-0 text-bg-${type}`;
+        msg.textContent = message;
+        new bootstrap.Toast(toast, { delay: 3000 }).show();
+    }
+
+    function showFormAlert(containerId, message, type) {
+        const el = document.getElementById(containerId);
+        el.className = `alert alert-${type} py-1 small`;
+        el.textContent = message;
+        el.classList.remove("d-none");
+        setTimeout(() => el.classList.add("d-none"), 4000);
+    }
+</script>
+{% endblock %}

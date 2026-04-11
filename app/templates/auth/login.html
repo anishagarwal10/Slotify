@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Login — Slotify{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+
+      <div class="text-center mb-4">
+        <div class="bg-primary text-white rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+             style="width:64px;height:64px;font-size:28px;">
+          <i class="bi bi-box-arrow-in-right"></i>
+        </div>
+        <h2 class="fw-bold">Business Login</h2>
+        <p class="text-muted">Access your Slotify dashboard</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <form method="POST" action="/login">
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Email</label>
+              <input type="email" name="email" class="form-control"
+                     placeholder="admin@yourbusiness.com"
+                     value="{{ email or '' }}" required autofocus>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Password</label>
+              <input type="password" name="password" class="form-control"
+                     placeholder="Your password" required>
+            </div>
+
+            <div class="mb-4 d-flex justify-content-between align-items-center">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="remember" id="remember">
+                <label class="form-check-label text-muted small" for="remember">
+                  Keep me logged in
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+              <i class="bi bi-box-arrow-in-right me-2"></i>Log In
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div class="text-center mt-3 text-muted small">
+        New to Slotify?
+        <a href="/register" class="text-decoration-none">Register your business</a>
+      </div>
+
+      <div class="card bg-light border-0 mt-3">
+        <div class="card-body small text-muted py-2 text-center">
+          <i class="bi bi-whatsapp text-success me-1"></i>
+          Looking to book an appointment? Ask your business for their booking link.
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}
